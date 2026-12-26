@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b5a"><title>PONTE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#f1f6fa;color:#183247}
+header{background:#123b5a;color:white;text-align:center;padding:22px}header h1{margin:0;letter-spacing:.12em}header p{margin:5px 0 0}
+main{max-width:700px;margin:24px auto;padding:0 16px 32px}.intro{text-align:center;margin-bottom:18px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}.choice{min-height:120px;border:2px solid #d8e4ec;border-radius:18px;background:white;color:#183247;padding:16px;font:700 1rem system-ui}
+.emoji{display:block;font-size:2rem;margin-bottom:8px}.voice{width:100%;margin-top:14px;padding:16px;border:0;border-radius:14px;background:#1680ad;color:white;font-weight:700;font-size:1rem}
+.panel{margin-top:16px;padding:16px;border:1px solid #d8e4ec;border-radius:16px;background:white}.panel h2{font-size:1.1rem;margin:0 0 8px}
+#response{line-height:1.55;min-height:48px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.secondary{flex:1;min-width:130px;padding:11px;border:1px solid #c8d7e1;border-radius:12px;background:white;color:#183247;font-weight:600}
+.status,.hint{color:#536b7b;font-size:.9rem;line-height:1.5;margin-top:10px}
+button:focus-visible{outline:3px solid #55b7e5;outline-offset:2px}
+</style></head>
+<body>
+<header><h1>PONTE</h1><p>A tecnologia compreende-te.</p></header>
+<main>
+<div class="intro"><strong>O que gostarias de fazer?</strong><br>Podes escolher uma imagem ou falar.</div>
+<section class="choices">
+<button class="choice" data-intent="telefonar"><span class="emoji">📞</span>Quero telefonar</button>
+<button class="choice" data-intent="comunicar"><span class="emoji">💬</span>Quero comunicar</button>
+<button class="choice" data-intent="ajuda"><span class="emoji">🆘</span>Preciso de ajuda</button>
+<button class="choice" data-intent="procurar"><span class="emoji">🔎</span>Quero procurar</button>
+</section>
+<button class="voice" id="listen">🎙️ Falar com o PONTE</button>
+<div class="status" id="status" role="status" aria-live="polite">Escolhe uma opção ou toca para falar.</div>
+<section class="panel" aria-live="polite"><h2 id="heading">Bem-vindo ao PONTE</h2><div id="response">Vou tentar compreender o que precisas e orientar-te passo a passo.</div>
+<div class="actions"><button class="secondary" id="repeat">🔊 Ouvir instrução</button><button class="secondary" id="reset">↩️ Voltar ao início</button></div></section>
+<p class="hint">Protótipo experimental 0.2. Nesta fase, o PONTE compreende alguns pedidos simples e dá orientações. Ainda não faz chamadas, não envia mensagens e não controla outras aplicações. Não uses este protótipo para emergências reais; procura ajuda local imediata. O reconhecimento de voz depende do navegador, da internet e das permissões do microfone.</p>
+</main>
+<script>
+(()=>{
+const heading=document.getElementById('heading'),response=document.getElementById('response'),status=document.getElementById('status'),listen=document.getElementById('listen');
+let last='Bem-vindo ao PONTE. Vou tentar compreender o que precisas e orientar-te passo a passo.',recognition=null;
+const messages={
+telefonar:['Queres telefonar.','Entendi que queres fazer uma chamada. Abre a aplicação Telefone e escolhe a pessoa que pretendes contactar. Esta demonstração não faz chamadas por ti.'],
+comunicar:['Queres comunicar.','Entendi que queres comunicar com alguém. Podes dizer se preferes uma chamada ou uma mensagem. Esta demonstração ainda não envia mensagens.'],
+ajuda:['Precisas de ajuda.','Vou tentar orientar-te. Diz, com palavras simples, o que aconteceu. Se estiveres em perigo imediato, procura um adulto de confiança ou os serviços locais de emergência.'],
+procurar:['Queres procurar.','Entendi que queres procurar alguma coisa. Diz o nome do que procuras ou descreve-o com palavras simples.']
+};
+function speak(t){last=t;if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='pt-PT';window.speechSynthesis.speak(u)}
+function show(k){heading.textContent=messages[k][0];response.textContent=messages[k][1];status.textContent='Pedido compreendido. Podes ouvir a orientação ou escolher outra opção.';speak(messages[k][1])}
+document.querySelectorAll('[data-intent]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.intent)));
+document.getElementById('repeat').onclick=()=>speak(last);
+document.getElementById('reset').onclick=()=>{heading.textContent='Bem-vindo ao PONTE';response.textContent='Vou tentar compreender o que precisas e orientar-te passo a passo.';status.textContent='Escolhe uma opção ou toca para falar.';last=response.textContent;if('speechSynthesis'in window)window.speechSynthesis.cancel()};
+function interpret(t){let v=t.toLocaleLowerCase('pt');let k=/telefon|ligar|chamada|chamar/.test(v)?'telefonar':/mensagem|comunicar|falar com|contactar|contacto/.test(v)?'comunicar':/ajuda|socorro|perigo|emergência|emergencia/.test(v)?'ajuda':/procurar|pesquisar|encontrar|buscar/.test(v)?'procurar':null;if(k)show(k);else{heading.textContent='Quero compreender melhor.';response.textContent='Ouvi: “'+t+'”. Ainda não compreendi. Experimenta dizer: quero telefonar, quero comunicar, preciso de ajuda ou quero procurar.';status.textContent='Voz reconhecida, mas o pedido não foi identificado.';speak(response.textContent)}}
+listen.onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){status.textContent='Este navegador não disponibiliza reconhecimento de voz. Experimenta o Chrome atualizado ou escolhe uma opção visual.';return}if(recognition){try{recognition.abort()}catch(e){}recognition=null}recognition=new SR();recognition.lang='pt-PT';recognition.interimResults=false;recognition.maxAlternatives=1;recognition.onstart=()=>{status.textContent='Estou a ouvir. Fala agora…';listen.textContent='🎙️ A ouvir…'};recognition.onresult=e=>interpret(e.results[0][0].transcript);recognition.onerror=e=>{status.textContent=e.error==='not-allowed'?'Microfone não autorizado. Permite o acesso nas definições do navegador.':e.error==='no-speech'?'Não detetei voz. Tenta novamente.':'Não foi possível iniciar a voz ('+e.error+'). Podes escolher uma opção visual.'};recognition.onend=()=>listen.textContent='🎙️ Falar com o PONTE';try{recognition.start()}catch(e){status.textContent='O reconhecimento de voz já está a iniciar. Espera um momento e tenta novamente.';listen.textContent='🎙️ Falar com o PONTE'}};
+})();
+</script></body></html>
